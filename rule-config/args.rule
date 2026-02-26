@@ -1,0 +1,109 @@
+# ==================== ngx_lua_waf args.rule 完整规则 ====================
+# 规则说明：适配 ngx.re.find 正则匹配，特殊字符已转义（空格=\ ，单引号=\' 等）
+# 分类：Shell命令执行 | SQL注入 | XSS | 敏感路径/函数 | 其他高危攻击
+
+# -------------------------- 1. Shell命令执行规则 --------------------------
+whoami
+ls\s*
+cat\s*
+rm\s*
+ps\s*
+netstat\s*
+ifconfig
+ip\ addr
+pwd
+mkdir
+rmdir
+kill\s*
+top
+df
+du
+bash\s*-i
+sh\s*-i
+python\s*-c
+perl\s*-e
+\|\s*  # 管道符
+;\s*   # 分号分隔符
+`\s*   # 反引号执行
+&&\s*  # 逻辑与
+\|\|\s* # 逻辑或
+wget\s*
+curl\s*
+nc\s*
+telnet\s*
+awk\s*
+sed\s*
+grep\s*
+
+# -------------------------- 2. SQL注入核心规则 --------------------------
+# 基础增删改查
+delete\ from
+insert\ into
+update\ set
+drop\ table
+truncate\ table
+alter\ table
+# 万能条件/绕开
+or\ 1=1
+or\ '1'='1
+or\ "1"="1
+and\ 1=1
+and\ 1=2
+1=1\ --
+1=2\ --
+\)\ and\ \(1=1
+\)\ or\ \(1=1
+or\ 1=1\ /*
+or\ 1=1\ \#
+\# 联合查询/敏感函数
+union\ select
+select\ \*\ from
+count\(\*\)
+exec\ sp_
+xp_cmdshell
+sleep\((\s*)(\d*)(\s*)\)
+benchmark\((.*)\,(.*)\)
+# 敏感库/表
+(?:from\W+information_schema\W)
+(?:etc\/\W*passwd)
+# 写入文件
+into(\s+)+(?:dump|out)file\s*
+# 绕开手法（+/-替代空格）
+union\+select
+select\-from
+
+# -------------------------- 3. XSS跨站脚本规则 --------------------------
+\<(iframe|script|body|img|layer|div|meta|style|base|object|input)
+(onmouseover|onerror|onload|onclick|onfocus)\=
+javascript\:
+eval\(
+alert\(
+confirm\(
+prompt\(
+base64_decode\(
+xwork\.MethodAccessor
+
+# -------------------------- 4. 敏感路径/函数规则 --------------------------
+\.\./  # 路径遍历
+\:\$
+\$\{
+(gopher|doc|php|glob|file|phar|zlib|ftp|ldap|dict|ogg|data)\:\/
+java\.lang
+\$_(GET|post|cookie|files|session|env|phplib|GLOBALS|SERVER)\[
+# PHP高危函数
+(?:define|eval|file_get_contents|include|require|require_once|shell_exec|phpinfo|system|passthru|preg_\w+|execute|echo|print|print_r|var_dump|(fp)open)
+
+# -------------------------- 5. 其他高危攻击规则 --------------------------
+#
+#
+# # -------------------------- 6. 数据库驱动拦截规则（核心，外联数据库必拦） --------------------------
+# 直接匹配MySQL驱动核心关键词（不管参数名，只要值里有就拦）
+com\.mysql
+# # SQLServer驱动核心关键词
+com\.microsoft\.sqlserver
+# # 数据库连接串（保留）
+jdbc\:mysql\:\/\/
+jdbc\:sqlserver\:\/\/
+
+#
+#
